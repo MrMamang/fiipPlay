@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Vibe Grid - FlipPlay</title>
+  <meta name="description" content="Temukan anime sesuai mood kamu. Cari judul secara instan dan saring berdasarkan Aura di The Vibe Grid FlipPlay.">
+  <link href="./output.css" rel="stylesheet">
+</head>
+<body>
+
+  <header class="navbar">
+    <nav class="navbar-inner">
+      <h1 class="logo">FlipPlay</h1>
+      <ul class="nav-list">
+        <li><a href="index.html#home" class="nav-link">Home</a></li>
+        <li><a href="vibe.html" class="nav-link text-primary" aria-current="page">Vibe Grid</a></li>
+        <li><a href="index.html#fitur" class="nav-link">Fitur</a></li>
+        <li><a href="index.html#kontak" class="nav-link">Kontak</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero hero-compact">
+      <h2 class="hero-title">The Vibe Grid</h2>
+      <p class="hero-text">Pilih Aura yang cocok dengan mood kamu, lalu temukan tontonan berikutnya.</p>
+    </section>
+
+    <section class="content-wrap" aria-label="Daftar anime">
+      <div class="vibe-toolbar">
+        <label for="vibe-search" class="sr-only">Cari judul</label>
+        <input id="vibe-search" type="search" placeholder="Cari judul anime..." class="form-input vibe-search" autocomplete="off">
+
+        <div id="aura-group" class="aura-group" role="group" aria-label="Filter Aura">
+          <button type="button" class="aura-btn" data-aura="all" aria-pressed="true">Semua</button>
+          <button type="button" class="aura-btn" data-aura="high" aria-pressed="false">⚡ High Energy</button>
+          <button type="button" class="aura-btn" data-aura="melancholy" aria-pressed="false">🌧️ Melancholy</button>
+          <button type="button" class="aura-btn" data-aura="binge" aria-pressed="false">🍿 Binge Mode</button>
+          <button type="button" class="aura-btn" data-aura="top" aria-pressed="false">🏆 Top Rated</button>
+        </div>
+      </div>
+
+      <p id="vibe-count" class="vibe-count" aria-live="polite"></p>
+      <div id="vibe-grid" class="media-grid" aria-busy="true"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 FlipPlay. All rights reserved.</p>
+  </footer>
+
+  <script type="module" src="./vibe.js"></script>
+</body>
+</html>
