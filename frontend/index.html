@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katalog Media | FlipPlay</title>
+  <meta name="description" content="Telusuri katalog anime dan film FlipPlay, lihat detail lengkap, dan kelola koleksi pribadi Anda.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <nav id="site-nav" aria-label="Navigasi utama"></nav>
+  </header>
+
+  <main id="main-content">
+    <section class="hero-band">
+      <div class="container hero-grid">
+        <div>
+          <h1 class="hero-title">Katalog FlipPlay</h1>
+          <p class="hero-subtitle">Temukan anime dan film yang tersedia di katalog, periksa detail pembuatnya, dan simpan favorit ke koleksi akun Anda.</p>
+        </div>
+        <div id="featured-spotlight" class="spotlight-card" hidden></div>
+      </div>
+    </section>
+
+    <section class="catalog-section" aria-label="Daftar media">
+      <div class="container">
+        <div id="catalog-banner"></div>
+
+        <div class="toolbar">
+          <div class="toolbar-filters">
+            <label for="search-input" class="sr-only">Cari judul media</label>
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="search-input" type="search" class="search-input" placeholder="Cari judul anime atau film..." autocomplete="off">
+            </div>
+
+            <label for="available-only" class="check-control">
+              <input id="available-only" type="checkbox">
+              <span>Tersedia saja</span>
+            </label>
+          </div>
+
+          <div id="view-tabs" class="view-tabs" role="group" aria-label="Tampilan katalog" hidden>
+            <button type="button" class="tab-btn" data-view="all" aria-pressed="true">Semua Katalog</button>
+            <button type="button" class="tab-btn" data-view="collection" aria-pressed="false">Koleksi Saya</button>
+          </div>
+        </div>
+
+        <p id="catalog-status" class="status-line" aria-live="polite"></p>
+        <div id="media-grid" class="media-grid" aria-busy="true"></div>
+        <nav id="pagination" class="pagination" aria-label="Navigasi halaman katalog"></nav>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-title">
+    <div id="detail-content" class="dialog-inner"></div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">&copy; 2026 FlipPlay. Katalog anime dan film.</p>
+      <div class="footer-links">
+        <a href="./index.html">Katalog</a>
+        <a href="./login.html">Masuk</a>
+        <a href="./register.html">Daftar Akun</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/catalog.js"></script>
+</body>
+</html>

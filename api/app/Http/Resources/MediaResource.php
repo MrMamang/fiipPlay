@@ -11,6 +11,7 @@ class MediaResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'creator_id' => $this->creator_id,
             'title' => $this->title,
             'type' => $this->type,
             'genres' => $this->genres,
@@ -20,6 +21,9 @@ class MediaResource extends JsonResource
             'status' => $this->status,
             'duration_minutes' => $this->duration_minutes,
             'is_available' => $this->is_available,
+            'file_path' => $this->file_path,
+            'file_url' => $this->file_path ? asset('storage/' . $this->file_path) : null,
+            'creator' => new UserResource($this->whenLoaded('creator')),
             'users' => UserResource::collection($this->whenLoaded('users')),
         ];
     }

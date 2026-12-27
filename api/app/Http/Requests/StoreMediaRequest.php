@@ -12,6 +12,15 @@ class StoreMediaRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->genres)) {
+            $this->merge([
+                'genres' => array_values(array_filter(array_map('trim', explode(',', $this->genres)))),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         $isUpdate = $this->isMethod('PATCH') || $this->isMethod('PUT');
@@ -33,6 +42,7 @@ class StoreMediaRequest extends FormRequest
             'status' => ['nullable', 'string', 'max:100'],
             'duration_minutes' => ['nullable', 'integer', 'min:1'],
             'is_available' => ['sometimes', 'boolean'],
+            'file_path' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
@@ -51,6 +61,9 @@ class StoreMediaRequest extends FormRequest
             'score.numeric' => 'Skor harus berupa angka',
             'score.min' => 'Skor minimal 0',
             'score.max' => 'Skor maksimal 10',
+            'file_path.file' => 'Cover harus berupa file yang valid',
+            'file_path.mimes' => 'Format file harus jpg, jpeg, png, atau webp',
+            'file_path.max' => 'Ukuran file maksimal 2MB',
         ];
     }
 }

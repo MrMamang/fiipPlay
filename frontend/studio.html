@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Creator Studio | FlipPlay</title>
+  <meta name="description" content="Kelola konten anime dan film milik kreator di Creator Studio FlipPlay.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <nav id="site-nav" aria-label="Navigasi utama"></nav>
+  </header>
+
+  <main id="main-content">
+    <section class="hero-band hero-compact">
+      <div class="container hero-compact-inner">
+        <div>
+          <h1 class="hero-title">Creator Studio</h1>
+          <p class="hero-subtitle">Tambahkan konten baru, unggah gambar cover, perbarui informasi, atau hapus konten milik akun Anda.</p>
+        </div>
+        <span id="studio-count-badge" class="hero-count-pill" hidden></span>
+      </div>
+    </section>
+
+    <section class="catalog-section" aria-label="Pengelolaan konten kreator">
+      <div class="container">
+        <div id="studio-banner"></div>
+
+        <div class="studio-layout">
+          <section class="panel panel-sticky" aria-labelledby="form-heading">
+            <h2 id="form-heading" class="panel-title">Tambah Konten Baru</h2>
+            <p id="form-subtitle" class="panel-subtitle">Lengkapi detail media dan unggah cover opsional (JPG, PNG, atau WebP, maks 2 MB).</p>
+
+            <form id="studio-form" class="form-stack" novalidate>
+              <div class="field-group">
+                <label for="title" class="field-label">Judul Media</label>
+                <input id="title" name="title" type="text" class="field-input" placeholder="Contoh: Frieren: Beyond Journey's End" required>
+                <p id="error-title" class="field-error" role="alert"></p>
+              </div>
+
+              <div class="form-row">
+                <div class="field-group">
+                  <label for="type" class="field-label">Jenis Media</label>
+                  <select id="type" name="type" class="field-select">
+                    <option value="anime">Anime</option>
+                    <option value="movie">Film</option>
+                  </select>
+                  <p id="error-type" class="field-error" role="alert"></p>
+                </div>
+
+                <div class="field-group">
+                  <label for="year" class="field-label">Tahun Rilis</label>
+                  <input id="year" name="year" type="number" class="field-input" placeholder="2024" min="1900" max="2100" required>
+                  <p id="error-year" class="field-error" role="alert"></p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="genres" class="field-label">Genre</label>
+                <input id="genres" name="genres" type="text" class="field-input" placeholder="Pisahkan dengan koma, misal: Action, Adventure" required>
+                <p id="error-genres" class="field-error" role="alert"></p>
+              </div>
+
+              <div class="form-row">
+                <div class="field-group">
+                  <label for="score" class="field-label">Skor (0 hingga 10)</label>
+                  <input id="score" name="score" type="number" step="0.1" min="0" max="10" class="field-input" placeholder="Opsional">
+                  <p id="error-score" class="field-error" role="alert"></p>
+                </div>
+
+                <div id="duration-group" class="field-group" hidden>
+                  <label for="duration_minutes" class="field-label">Durasi (menit)</label>
+                  <input id="duration_minutes" name="duration_minutes" type="number" min="1" class="field-input" placeholder="Contoh: 112">
+                  <p id="error-duration_minutes" class="field-error" role="alert"></p>
+                </div>
+
+                <div id="episodes-group" class="field-group">
+                  <label for="episodes" class="field-label">Jumlah Episode</label>
+                  <input id="episodes" name="episodes" type="number" min="1" class="field-input" placeholder="Contoh: 24">
+                  <p id="error-episodes" class="field-error" role="alert"></p>
+                </div>
+              </div>
+
+              <div id="status-group" class="field-group">
+                <label for="status" class="field-label">Status Tayang</label>
+                <input id="status" name="status" type="text" class="field-input" placeholder="Contoh: Selesai tayang">
+                <p id="error-status" class="field-error" role="alert"></p>
+              </div>
+
+              <div class="field-group">
+                <label for="file_path" class="field-label">Gambar Cover</label>
+                <div class="upload-zone">
+                  <input id="file_path" name="file_path" type="file" class="upload-file-input" accept="image/jpeg,image/png,image/webp">
+                  <div class="upload-meta">
+                    <span id="file-name">Belum ada file dipilih</span>
+                    <span>Maks 2 MB</span>
+                  </div>
+                  <img id="cover-preview" class="cover-preview" width="96" height="144" alt="Pratinjau gambar cover" hidden>
+                </div>
+                <p class="field-hint">Format JPG, JPEG, PNG, atau WebP.</p>
+                <p id="error-file_path" class="field-error" role="alert"></p>
+              </div>
+
+              <label for="is_available" class="check-control">
+                <input id="is_available" name="is_available" type="checkbox" checked>
+                <span>Tampilkan sebagai tersedia di katalog</span>
+              </label>
+
+              <div class="form-actions">
+                <button type="submit" id="studio-submit" class="btn btn-primary">Tambah Konten</button>
+                <button type="button" id="cancel-edit-btn" class="btn btn-secondary" hidden>Batal Edit</button>
+              </div>
+            </form>
+          </section>
+
+          <section aria-labelledby="list-heading">
+            <h2 id="list-heading" class="panel-title">Konten Milik Anda</h2>
+            <p id="studio-status" class="status-line" aria-live="polite"></p>
+            <div id="studio-list" class="studio-list" aria-busy="true"></div>
+            <nav id="studio-pagination" class="pagination" aria-label="Navigasi halaman konten kreator"></nav>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm-dialog" class="detail-dialog confirm-dialog" aria-labelledby="confirm-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h2 id="confirm-title" class="dialog-title">Hapus Konten?</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-cancel-confirm aria-label="Tutup dialog">Tutup</button>
+      </div>
+      <p id="confirm-message" class="dialog-text">Tindakan ini akan menghapus konten secara permanen.</p>
+      <div class="dialog-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary" data-cancel-confirm>Batal</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-danger">Hapus Permanen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">&copy; 2026 FlipPlay. Katalog anime dan film.</p>
+      <div class="footer-links">
+        <a href="./index.html">Katalog</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/studio.js"></script>
+</body>
+</html>

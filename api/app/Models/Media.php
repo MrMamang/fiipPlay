@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Media extends Model
@@ -11,6 +12,7 @@ class Media extends Model
     protected $table = 'media';
 
     protected $fillable = [
+        'creator_id',
         'title',
         'type',
         'genres',
@@ -20,11 +22,13 @@ class Media extends Model
         'status',
         'duration_minutes',
         'is_available',
+        'file_path',
     ];
 
     protected function casts(): array
     {
         return [
+            'creator_id' => 'integer',
             'genres' => 'array',
             'year' => 'integer',
             'score' => 'float',
@@ -32,6 +36,11 @@ class Media extends Model
             'duration_minutes' => 'integer',
             'is_available' => 'boolean',
         ];
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creator_id');
     }
 
     public function users(): BelongsToMany

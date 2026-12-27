@@ -2,11 +2,12 @@
 
 ## 1. Gambaran Produk
 
-FlipPlay adalah platform katalog dan koleksi media (anime dan film) yang terdiri dari tiga lapisan independen dalam satu repositori:
+FlipPlay adalah platform katalog dan koleksi media (anime dan film) yang terdiri dari empat lapisan terpisah dalam satu repositori:
 
-1. **Web Frontend (`src/`)**: Halaman landing page dan *The Vibe Grid* berbasis HTML, Tailwind CSS v4, dan JavaScript modular untuk menelusuri anime berdasarkan mood (*Aura*) dan pencarian judul.
-2. **Library Engine CLI (`backend/`)**: Mesin OOP PHP 8 tanpa framework yang menyimulasikan manajemen katalog media dan koleksi pribadi pengguna di memori melalui terminal.
-3. **REST API (`api/`)**: Layanan backend REST API berbasis Laravel 12 dan MySQL yang menyimpan katalog media serta koleksi pribadi pengguna secara persisten ke database, lengkap dengan validasi input, relasi Eloquent, dan format respons JSON terstandar.
+1. **Web App Terintegrasi (`frontend/`)**: Antarmuka web berbasis HTML5 semantik, CSS responsif, dan JavaScript modular (ES Modules) yang terhubung ke REST API Laravel melalui `apiFetch` terpusat, mencakup autentikasi JWT, penyesuaian tampilan & *route guard* berbasis role, Creator Studio (CRUD + upload cover `FormData`), koleksi pengguna, *loading state*, serta penanganan error `401`/`403`/`422`/`409`.
+2. **REST API (`api/`)**: Layanan backend REST API berbasis Laravel 12 dan MySQL yang mengelola katalog media, akun pengguna, koleksi pribadi, autentikasi JWT, otorisasi berbasis role (*Creator Studio*), unggah file cover publik, dan konfigurasi CORS berbasis environment variable.
+3. **Dokumentasi & Koleksi Pengujian (`README.md`, `postman/`)**: Dokumentasi instalasi, daftar akun awal, tabel endpoint lengkap, dan Postman Collection v2.1 siap pakai.
+4. **Arsip / Lapisan Awal (`src/`, `backend/`)**: Halaman statis awal (*The Vibe Grid*) dan mesin OOP PHP 8 CLI (*in-memory*), dipertahankan utuh tanpa perubahan.
 
 Aturan konsistensi repositori:
 - Tidak mengubah, menghapus, atau mematahkan file lama pada `src/`, `backend/`, maupun `package.json` di root.
@@ -16,36 +17,54 @@ Aturan konsistensi repositori:
 
 ## 2. Struktur Project
 
-```
+```text
 FlipPlay/
 ├── PRD/
 │   └── PRD.md
-├── src/                        # Web Frontend (HTML, Tailwind CSS, JS)
-├── backend/                    # CLI Library Engine (PHP 8 OOP in-memory)
-│   ├── index.php
-│   └── src/
-│       ├── Models/
-│       │   ├── Media.php
-│       │   ├── Anime.php
-│       │   ├── Movie.php
-│       │   └── User.php
-│       └── Services/
-│           └── Library.php
-├── api/                        # REST API (Laravel 12 + MySQL)
+├── README.md
+├── postman/
+│   └── FlipPlay_API.postman_collection.json
+├── frontend/                   # Web App terintegrasi REST API (HTML/CSS/ES Modules)
+│   ├── assets/placeholder.svg
+│   ├── css/app.css
+│   ├── js/
+│   │   ├── config.js
+│   │   ├── api.js
+│   │   ├── auth.js
+│   │   ├── ui.js
+│   │   ├── catalog.js
+│   │   ├── login-page.js
+│   │   ├── register-page.js
+│   │   └── studio.js
+│   ├── index.html
+│   ├── login.html
+│   ├── register.html
+│   └── studio.html
+├── api/                        # REST API (Laravel 12 + MySQL + JWT)
 │   ├── app/
 │   │   ├── Http/
 │   │   │   ├── Controllers/
+│   │   │   │   ├── AuthController.php
+│   │   │   │   ├── CreatorStudioController.php
 │   │   │   │   ├── MediaController.php
 │   │   │   │   └── UserController.php
+│   │   │   ├── Middleware/
+│   │   │   │   └── RoleMiddleware.php
 │   │   │   ├── Requests/
-│   │   │   │   ├── StoreMediaRequest.php
-│   │   │   │   └── AddToCollectionRequest.php
+│   │   │   │   ├── AddToCollectionRequest.php
+│   │   │   │   ├── LoginRequest.php
+│   │   │   │   ├── RegisterRequest.php
+│   │   │   │   └── StoreMediaRequest.php
 │   │   │   └── Resources/
 │   │   │       ├── MediaResource.php
 │   │   │       └── UserResource.php
 │   │   └── Models/
 │   │       ├── Media.php
 │   │       └── User.php
+│   ├── config/
+│   │   ├── auth.php
+│   │   ├── cors.php
+│   │   └── jwt.php
 │   ├── database/
 │   │   ├── migrations/
 │   │   └── seeders/
@@ -55,6 +74,8 @@ FlipPlay/
 │   └── tests/
 │       └── Feature/
 │           └── FlipPlayApiTest.php
+├── backend/                    # CLI Library Engine (PHP 8 OOP in-memory)
+├── src/                        # Halaman statis awal (HTML, Tailwind CSS, JS)
 └── package.json
 ```
 
@@ -77,58 +98,50 @@ FlipPlay/
 
 Database menggunakan MySQL (`flipplay`) dengan tiga tabel utama:
 
-1. **`users`**: Tabel pengguna bawaan Laravel (`id`, `name`, `email`, `password`, timestamps).
-2. **`media`**: Menyimpan katalog anime dan film:
-   - `id` (primary key)
-   - `title` (string, unique)
-   - `type` (`anime` atau `movie`)
-   - `genres` (json, di-cast menjadi array)
-   - `year` (unsigned small integer)
-   - `score` (decimal 3,1, nullable, rentang `0–10`)
-   - `episodes` (unsigned integer, nullable, untuk anime)
-   - `status` (string, nullable, untuk anime)
-   - `duration_minutes` (unsigned integer, nullable, untuk film)
-   - `is_available` (boolean, default `true`)
-   - `timestamps`
-3. **`media_user`** (pivot table): Relasi many-to-many (`belongsToMany`) antara `Media` dan `User` untuk koleksi pribadi pengguna (`media_id`, `user_id`, unique constraint `(media_id, user_id)`, `cascadeOnDelete`, `timestamps`).
+1. **`users`**: Tabel pengguna (`id`, `name`, `email`, `role` default `'user'` dengan opsi `'user'` atau `'creator'`, `password`, timestamps). Model `User` mengimplementasikan `JWTSubject` (`tymon/jwt-auth`).
+2. **`media`**: Menyimpan katalog anime dan film (`id`, `creator_id` FK nullable ke `users.id` dengan `nullOnDelete`, `title` unique, `type` `anime`/`movie`, `genres` json cast array, `year`, `score` nullable `0–10`, `episodes` nullable, `status` nullable, `duration_minutes` nullable, `is_available` boolean default `true`, `file_path` nullable, timestamps).
+3. **`media_user`** (pivot table): Relasi many-to-many (`belongsToMany`) antara `Media` dan `User` (`media_id`, `user_id`, unique `(media_id, user_id)`, `cascadeOnDelete`, timestamps).
 
-### 4.2. Daftar Endpoint API
+### 4.2. Endpoint API & Autentikasi
 
-| Method | Endpoint | Controller Action | Deskripsi | Status Code |
-| :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/media` | `MediaController@index` | Daftar media dengan pagination, mendukung `?search=` dan `?available=true` | `200` |
-| `GET` | `/api/media/{media}` | `MediaController@show` | Detail satu media beserta pengguna yang mengoleksinya (`users`) | `200`, `404` |
-| `POST` | `/api/media` | `MediaController@store` | Menambahkan media baru ke katalog | `201`, `422` |
-| `PATCH` | `/api/media/{media}` | `MediaController@update` | Memperbarui data media (mendukung update sebagian) | `200`, `404`, `422` |
-| `DELETE` | `/api/media/{media}` | `MediaController@destroy` | Menghapus media dari katalog | `200`, `404` |
-| `GET` | `/api/users` | `UserController@index` | Daftar pengguna beserta koleksi medianya | `200` |
-| `GET` | `/api/users/{user}` | `UserController@show` | Detail satu pengguna beserta koleksi medianya | `200`, `404` |
-| `POST` | `/api/users/{user}/collection` | `UserController@addToCollection` | Menambahkan media ke koleksi pengguna (tolak jika duplikat) | `201`, `404`, `409`, `422` |
-| `DELETE` | `/api/users/{user}/collection/{media}` | `UserController@removeFromCollection` | Menghapus media dari koleksi pengguna | `200`, `404` |
-
-### 4.3. Validasi, Resource & Penanganan Error
-
-- **Form Request Validation**:
-  - `StoreMediaRequest`: memvalidasi input pada `POST` (`required`) dan `PATCH` (`sometimes`), termasuk keunikan `title` dengan pengecualian ID sendiri saat update.
-  - `AddToCollectionRequest`: memastikan `media_id` wajib diisi dan terdaftar di tabel `media`.
-- **API Resource**:
-  - `MediaResource` dan `UserResource` menjaga struktur JSON konsisten dan menggunakan `whenLoaded()` untuk relasi `users` dan `media`.
-- **Error Handling**:
-  - Seluruh route `/api/*` selalu mengembalikan respons JSON (`404` Not Found, `409` Conflict untuk duplikasi koleksi, `422` Unprocessable Entity untuk kesalahan validasi).
-
-### 4.4. Cara Menjalankan REST API
-
-```bash
-cd api
-php artisan migrate:fresh --seed
-php artisan serve
-```
-
-Server berjalan di `http://127.0.0.1:8000` dengan prefix endpoint `/api/...`.
+- **Public**: `POST /api/register`, `POST /api/login`, `GET /api/media`, `GET /api/media/{media}`
+- **Protected (`auth:api`)**: `GET /api/me`, `POST /api/logout`, `GET /api/users`, `GET /api/users/{user}`, `POST /api/users/{user}/collection`, `DELETE /api/users/{user}/collection/{media}`
+- **Creator-Only (`auth:api`, `role:creator`)**: `POST/PUT/PATCH/DELETE /api/media`, serta `GET/POST/PUT/PATCH/DELETE /api/creator/media`
+- **JWT & CORS**: Guard `api` driver `jwt`, `RoleMiddleware` alias `role`, `redirectGuestsTo` mengembalikan `null` untuk `/api/*`, `CORS_ALLOWED_ORIGINS` dikonfigurasi melalui environment variable di `config/cors.php`.
+- **Upload File**: Validasi `file|mimes:jpg,jpeg,png,webp|max:2048` disimpan pada disk `public` (`storage/app/public/media/`), diakses via symlink `public/storage` dan field `file_url` di `MediaResource`.
 
 ---
 
-## 5. Di Luar Cakupan Saat Ini
+## 5. Spesifikasi Frontend Terintegrasi (`frontend/`)
 
-- Autentikasi token (Sanctum/JWT) dan manajemen sesi login.
-- Integrasi langsung frontend `src/` ke endpoint Laravel `api/`.
+- **Konfigurasi Terpusat**: `API_BASE_URL` di `frontend/js/config.js` (mendukung override `window.FLIPPLAY_API_BASE_URL`).
+- **Fetch Terpusat**: `apiFetch()` di `frontend/js/api.js` menangani header `Accept`, `Content-Type` (otomatis dikosongkan untuk `FormData`), Bearer Token dari `localStorage`, intercept `401` (hapus sesi + redirect ke `login.html` dengan pesan jelas), dan pelemparan error terstruktur (`status`, `body`).
+- **Autentikasi & Role**:
+  - `register.html` & `login.html` dengan validasi `422` per field dan tombol nonaktif selama request berlangsung.
+  - Token (`token`) dan metadata pengguna (`userRole`, `userId`, `userName`) disimpan di `localStorage`.
+  - Menu **Creator Studio** di navbar disembunyikan untuk tamu dan role `user`, hanya muncul untuk role `creator`.
+  - `studio.html` dijaga `requireCreatorAccess()` yang mengalihkan akses tanpa login atau role `user` kembali ke `login.html` dengan pesan flash.
+  - Logout memanggil `POST /api/logout` dan tetap membersihkan `localStorage` di blok `finally`.
+- **Integrasi Data & Upload**:
+  - `index.html`: daftar katalog dari `GET /api/media` (pagination, pencarian, filter tersedia saja, tab `Koleksi Saya`), dialog detail `GET /api/media/{id}` dengan tombol simpan/hapus koleksi, serta tampilan cover dari `file_url` dengan fallback `placeholder.svg`.
+  - `studio.html`: form tambah & edit konten menggunakan `FormData` (method spoofing `_method=PATCH` saat edit), pratinjau cover, tombol hapus dengan konfirmasi, serta error validasi `422` per field.
+- **UI States & Aksesibilitas**: Seluruh halaman menampilkan *loading*, *empty*, dan *error state* yang jelas, kontras warna WCAG AA, navigasi keyboard + `:focus-visible`, responsif mobile/tablet/desktop, serta animasi ringan di dalam `@media (prefers-reduced-motion: no-preference)`.
+
+---
+
+## 6. Cara Menjalankan Lengkap
+
+```bash
+# Terminal 1: Backend API
+cd api
+php artisan storage:link
+php artisan migrate:fresh --seed
+php artisan serve
+
+# Terminal 2: Frontend Web
+php -S 127.0.0.1:5500 -t frontend
+```
+
+Akun awal hasil seeder (password: `password123`):
+- `alya@flipplay.id` (role: `user`)
+- `bima@flipplay.id` (role: `creator`)

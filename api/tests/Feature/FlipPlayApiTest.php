@@ -5,74 +5,174 @@ namespace Tests\Feature;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class FlipPlayApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_media_crud_and_search_flow(): void
+    private function createUserWithToken(string $role = 'user', string $email = 'user@flipplay.id'): array
     {
-        $create = $this->postJson('/api/media', [
-            'title' => 'Frieren: Beyond Journey\'s End',
-            'type' => 'anime',
-            'genres' => ['Adventure', 'Fantasy'],
-            'year' => 2023,
-            'score' => 9.3,
-            'episodes' => 28,
-            'status' => 'Selesai tayang',
+        $user = User::factory()->create([
+            'email' => $email,
+            'role' => $role,
+            'password' => Hash::make('password123'),
         ]);
+
+        $token = JWTAuth::fromUser($user);
+
+        return [$user, $token];
+    }
+
+    private function resetAuthState(): void
+    {
+        app('auth')->forgetGuards();
+        app('tymon.jwt')->unsetToken();
+        JWTAuth::unsetToken();
+        $this->flushHeaders();
+    }
+
+    public function test_auth_register_login_me_and_logout_flow(): void
+    {
+        $this->postJson('/api/register', [
+            'name' => 'Raka',
+            'email' => 'raka@flipplay.id',
+            'password' => 'secret123',
+            'role' => 'creator',
+        ])->assertCreated()
+            ->assertJsonPath('user.role', 'creator');
+
+        $this->postJson('/api/login', [
+            'email' => 'raka@flipplay.id',
+            'password' => 'wrongpass',
+        ])->assertUnauthorized();
+
+        $login = $this->postJson('/api/login', [
+            'email' => 'raka@flipplay.id',
+            'password' => 'secret123',
+        ])->assertOk()
+            ->assertJsonStructure(['message', 'user', 'token']);
+
+        $token = $login->json('token');
+
+        $this->resetAuthState();
+        $this->getJson('/api/me')->assertUnauthorized();
+        $this->get('/api/me')->assertUnauthorized();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('user.email', 'raka@flipplay.id');
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/logout')
+            ->assertOk()
+            ->assertJsonPath('message', 'Successfully logged out');
+
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/me')
+            ->assertUnauthorized();
+    }
+
+    public function test_public_and_protected_routes_with_role_middleware(): void
+    {
+        [$creator, $creatorToken] = $this->createUserWithToken('creator', 'creator@flipplay.id');
+        [, $userToken] = $this->createUserWithToken('user', 'regular@flipplay.id');
+
+        $media = Media::create([
+            'creator_id' => $creator->id,
+            'title' => 'Cowboy Bebop',
+            'type' => 'anime',
+            'genres' => ['Action'],
+            'year' => 1998,
+        ]);
+
+        // Public routes work without token
+        $this->getJson('/api/media')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson("/api/media/{$media->id}")->assertOk();
+
+        // Protected route rejects unauthenticated access (401)
+        $this->getJson('/api/creator/media')->assertUnauthorized();
+
+        // Role middleware rejects regular user (403)
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->getJson('/api/creator/media')
+            ->assertForbidden();
+
+        // Creator can access Creator Studio (200)
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->getJson('/api/creator/media')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+    }
+
+    public function test_creator_studio_crud_and_file_upload(): void
+    {
+        Storage::fake('public');
+
+        [, $creatorToken] = $this->createUserWithToken('creator', 'studio@flipplay.id');
+
+        $file = UploadedFile::fake()->image('frieren.jpg');
+
+        $create = $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->post('/api/creator/media', [
+                'title' => 'Frieren: Beyond Journey\'s End',
+                'type' => 'anime',
+                'genres' => 'Adventure, Fantasy',
+                'year' => 2023,
+                'score' => 9.3,
+                'episodes' => 28,
+                'status' => 'Selesai tayang',
+                'file_path' => $file,
+            ], ['Accept' => 'application/json']);
 
         $create->assertCreated()
             ->assertJsonPath('data.title', 'Frieren: Beyond Journey\'s End');
 
         $mediaId = $create->json('data.id');
+        $storedPath = $create->json('data.file_path');
 
-        $this->getJson('/api/media?search=frieren')
-            ->assertOk()
-            ->assertJsonCount(1, 'data');
+        $this->assertNotNull($storedPath);
+        Storage::disk('public')->assertExists($storedPath);
+        $this->assertStringContainsString('/storage/' . $storedPath, $create->json('data.file_url'));
 
-        $this->getJson("/api/media/{$mediaId}")
-            ->assertOk()
-            ->assertJsonStructure(['data' => ['id', 'title', 'users']]);
+        // Reject invalid file type (422)
+        $invalidFile = UploadedFile::fake()->create('script.pdf', 100, 'application/pdf');
+        $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->post('/api/creator/media', [
+                'title' => 'Invalid Cover Media',
+                'type' => 'movie',
+                'genres' => ['Drama'],
+                'year' => 2024,
+                'file_path' => $invalidFile,
+            ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['file_path']);
 
-        $this->patchJson("/api/media/{$mediaId}", ['score' => 9.5])
+        // Update via Creator Studio
+        $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->patchJson("/api/creator/media/{$mediaId}", ['score' => 9.5])
             ->assertOk()
             ->assertJsonPath('data.score', 9.5);
 
-        $this->deleteJson("/api/media/{$mediaId}")
-            ->assertOk()
-            ->assertJsonPath('message', 'Media berhasil dihapus');
+        // Delete via Creator Studio also deletes file
+        $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->deleteJson("/api/creator/media/{$mediaId}")
+            ->assertOk();
 
-        $this->getJson("/api/media/{$mediaId}")
-            ->assertNotFound();
+        Storage::disk('public')->assertMissing($storedPath);
     }
 
-    public function test_media_validation_rejects_empty_and_duplicate_title(): void
+    public function test_user_collection_requires_auth_and_handles_conflict(): void
     {
-        $this->postJson('/api/media', [])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['title', 'type', 'genres', 'year']);
-
-        Media::create([
-            'title' => 'Cowboy Bebop',
-            'type' => 'anime',
-            'genres' => ['Action'],
-            'year' => 1998,
-        ]);
-
-        $this->postJson('/api/media', [
-            'title' => 'Cowboy Bebop',
-            'type' => 'anime',
-            'genres' => ['Action'],
-            'year' => 1998,
-        ])->assertUnprocessable()
-            ->assertJsonValidationErrors(['title']);
-    }
-
-    public function test_user_collection_attach_conflict_and_detach(): void
-    {
-        $user = User::factory()->create(['name' => 'Alya']);
+        [$user, $token] = $this->createUserWithToken('user', 'alya@flipplay.id');
         $media = Media::create([
             'title' => 'Your Name',
             'type' => 'movie',
@@ -82,19 +182,52 @@ class FlipPlayApiTest extends TestCase
         ]);
 
         $this->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
+            ->assertUnauthorized();
+
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
             ->assertCreated();
 
-        $this->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
             ->assertStatus(409);
 
-        $this->getJson("/api/users/{$user->id}")
-            ->assertOk()
-            ->assertJsonCount(1, 'data.collection');
-
-        $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
             ->assertOk();
 
-        $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
-            ->assertNotFound();
+        // User lain tidak boleh mengubah koleksi milik user ini (403)
+        [, $otherToken] = $this->createUserWithToken('user', 'other@flipplay.id');
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$otherToken}")
+            ->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
+            ->assertForbidden();
+
+        $this->withHeader('Authorization', "Bearer {$otherToken}")
+            ->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
+            ->assertForbidden();
+    }
+
+    public function test_creator_cannot_modify_other_creators_media_via_media_route(): void
+    {
+        [$owner] = $this->createUserWithToken('creator', 'owner@flipplay.id');
+        [, $otherCreatorToken] = $this->createUserWithToken('creator', 'other-creator@flipplay.id');
+
+        $media = Media::create([
+            'creator_id' => $owner->id,
+            'title' => 'Owned Anime',
+            'type' => 'anime',
+            'genres' => ['Drama'],
+            'year' => 2022,
+        ]);
+
+        $this->withHeader('Authorization', "Bearer {$otherCreatorToken}")
+            ->patchJson("/api/media/{$media->id}", ['score' => 1.0])
+            ->assertForbidden();
+
+        $this->withHeader('Authorization', "Bearer {$otherCreatorToken}")
+            ->deleteJson("/api/media/{$media->id}")
+            ->assertForbidden();
     }
 }

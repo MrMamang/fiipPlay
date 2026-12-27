@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,14 +14,19 @@ class DatabaseSeeder extends Seeder
         $alya = User::factory()->create([
             'name' => 'Alya',
             'email' => 'alya@flipplay.id',
+            'role' => 'user',
+            'password' => Hash::make('password123'),
         ]);
 
-        User::factory()->create([
+        $bima = User::factory()->create([
             'name' => 'Bima',
             'email' => 'bima@flipplay.id',
+            'role' => 'creator',
+            'password' => Hash::make('password123'),
         ]);
 
         Media::create([
+            'creator_id' => $bima->id,
             'title' => 'Fullmetal Alchemist: Brotherhood',
             'type' => 'anime',
             'genres' => ['Action', 'Adventure'],
@@ -32,6 +38,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $bebop = Media::create([
+            'creator_id' => $bima->id,
             'title' => 'Cowboy Bebop',
             'type' => 'anime',
             'genres' => ['Action', 'Sci-Fi'],
@@ -43,6 +50,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $yourName = Media::create([
+            'creator_id' => $bima->id,
             'title' => 'Your Name',
             'type' => 'movie',
             'genres' => ['Romance', 'Drama'],
@@ -53,6 +61,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         Media::create([
+            'creator_id' => $bima->id,
             'title' => 'Suzume',
             'type' => 'movie',
             'genres' => ['Adventure', 'Fantasy'],

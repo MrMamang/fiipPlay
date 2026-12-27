@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Akun | FlipPlay</title>
+  <meta name="description" content="Buat akun FlipPlay baru sebagai penonton atau kreator konten.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <nav id="site-nav" aria-label="Navigasi utama"></nav>
+  </header>
+
+  <main id="main-content" class="auth-main">
+    <div class="auth-shell">
+      <aside class="auth-aside" aria-label="Ringkasan peran akun">
+        <div>
+          <a href="./index.html" class="auth-aside-brand">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span>FlipPlay</span>
+          </a>
+        </div>
+
+        <div>
+          <h2 class="auth-aside-title">Mulai sesuai peran Anda di FlipPlay.</h2>
+          <p class="auth-aside-copy">Pilih peran User untuk mengoleksi judul favorit, atau Creator untuk mengelola daftar konten Anda sendiri.</p>
+          <ul class="auth-feature-list">
+            <li class="auth-feature-item">
+              <span class="auth-feature-dot" aria-hidden="true"></span>
+              <span>Akses katalog terkurasi dengan informasi tahun, episode, durasi, dan skor.</span>
+            </li>
+            <li class="auth-feature-item">
+              <span class="auth-feature-dot" aria-hidden="true"></span>
+              <span>Simpan dan atur koleksi akun tanpa kehilangan riwayat saat berpindah halaman.</span>
+            </li>
+            <li class="auth-feature-item">
+              <span class="auth-feature-dot" aria-hidden="true"></span>
+              <span>Kelola konten dan gambar cover secara terpusat di Creator Studio.</span>
+            </li>
+          </ul>
+        </div>
+
+        <p class="auth-aside-foot">Setelah mendaftar, Anda akan diarahkan ke halaman masuk.</p>
+      </aside>
+
+      <section class="auth-panel" aria-labelledby="register-heading">
+        <h1 id="register-heading" class="auth-title">Buat Akun FlipPlay</h1>
+        <p class="auth-subtitle">Pilih peran akun sesuai kebutuhan Anda di katalog FlipPlay.</p>
+
+        <div id="register-banner"></div>
+
+        <form id="register-form" class="form-stack" novalidate>
+          <div class="field-group">
+            <label for="name" class="field-label">Nama Lengkap</label>
+            <input id="name" name="name" type="text" class="field-input" placeholder="Nama lengkap Anda" autocomplete="name" required>
+            <p id="error-name" class="field-error" role="alert"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="email" class="field-label">Email</label>
+            <input id="email" name="email" type="email" class="field-input" placeholder="nama@domain.com" autocomplete="email" required>
+            <p id="error-email" class="field-error" role="alert"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="password" class="field-label">Password</label>
+            <input id="password" name="password" type="password" class="field-input" placeholder="Minimal 6 karakter" autocomplete="new-password" required>
+            <p id="error-password" class="field-error" role="alert"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="role" class="field-label">Peran Akun</label>
+            <select id="role" name="role" class="field-select">
+              <option value="user">User (Penonton & Kolektor)</option>
+              <option value="creator">Creator (Kelola Konten di Studio)</option>
+            </select>
+            <p id="error-role" class="field-error" role="alert"></p>
+          </div>
+
+          <button type="submit" id="register-submit" class="btn btn-primary btn-block">Daftar Akun</button>
+        </form>
+
+        <p class="auth-switch">Sudah punya akun? <a href="./login.html">Masuk ke akun</a></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">&copy; 2026 FlipPlay. Katalog anime dan film.</p>
+      <div class="footer-links">
+        <a href="./index.html">Katalog</a>
+        <a href="./login.html">Masuk</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/register-page.js"></script>
+</body>
+</html>
