@@ -20,6 +20,18 @@ export function formatMediaMeta(item) {
   return parts.join(' · ');
 }
 
+export const RATING_LABELS = {
+  1: 'Sangat Buruk',
+  2: 'Buruk',
+  3: 'Cukup',
+  4: 'Baik',
+  5: 'Sangat Baik',
+};
+
+export function formatRatingLabel(value) {
+  return RATING_LABELS[Number(value)] || '-';
+}
+
 export function formatScore(score) {
   return score == null ? 'Belum dinilai' : `${Number(score).toFixed(1)} / 10`;
 }

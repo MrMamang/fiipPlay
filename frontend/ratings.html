@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rating Saya | FlipPlay</title>
+  <meta name="description" content="Lihat, ubah, dan hapus daftar rating pribadi Anda untuk anime dan film di FlipPlay.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <nav id="site-nav" aria-label="Navigasi utama"></nav>
+  </header>
+
+  <main id="main-content">
+    <section class="hero-band hero-compact">
+      <div class="container hero-compact-inner">
+        <div>
+          <h1 class="hero-title">Rating Saya</h1>
+          <p class="hero-subtitle">Kelola penilaian pribadi Anda (skala 1 sampai 5) untuk anime dan film yang sudah Anda beri rating.</p>
+        </div>
+        <span id="ratings-count-badge" class="hero-count-pill" hidden></span>
+      </div>
+    </section>
+
+    <section class="catalog-section" aria-label="Daftar rating pribadi">
+      <div class="container">
+        <div id="ratings-banner"></div>
+        <p id="ratings-status" class="status-line" aria-live="polite"></p>
+        <div id="ratings-list" class="rating-list" aria-busy="true"></div>
+        <nav id="ratings-pagination" class="pagination" aria-label="Navigasi halaman rating"></nav>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm-dialog" class="detail-dialog confirm-dialog" aria-labelledby="confirm-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h2 id="confirm-title" class="dialog-title">Hapus Rating?</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-cancel-confirm aria-label="Tutup dialog">Tutup</button>
+      </div>
+      <p id="confirm-message" class="dialog-text">Tindakan ini akan menghapus rating Anda terhadap media ini.</p>
+      <div class="dialog-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary" data-cancel-confirm>Batal</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-danger">Hapus Rating</button>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">&copy; 2026 FlipPlay. Katalog anime dan film.</p>
+      <div class="footer-links">
+        <a href="./index.html">Katalog</a>
+        <a href="./ratings.html">Rating Saya</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/ratings.js"></script>
+</body>
+</html>

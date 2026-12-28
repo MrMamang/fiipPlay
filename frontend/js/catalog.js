@@ -2,9 +2,11 @@ import { PLACEHOLDER_COVER } from './config.js';
 import { apiFetch } from './api.js';
 import { getSession, initNavbar, consumeFlash } from './auth.js';
 import {
+  RATING_LABELS,
   escapeHTML,
   formatMediaType,
   formatMediaMeta,
+  formatRatingLabel,
   formatScore,
   showBanner,
   clearBanner,
@@ -34,6 +36,7 @@ const state = {
   search: '',
   available: false,
   collectionIds: new Set(),
+  ratingsByMediaId: new Map(),
 };
 
 const flash = consumeFlash();
@@ -218,6 +221,73 @@ async function syncUserCollection() {
   return items;
 }
 
+async function syncUserRatings() {
+  if (!session.isAuthenticated) return [];
+  const res = await apiFetch('/ratings?page=1');
+  const items = res.data || [];
+  const map = new Map();
+  items.forEach((entry) => map.set(Number(entry.media_id), entry));
+  state.ratingsByMediaId = map;
+  return items;
+}
+
+function buildRatingSection(item) {
+  if (!session.isAuthenticated) {
+    return `
+      <div class="rating-box">
+        <p class="rating-hint">Masuk ke akun Anda untuk memberikan rating pribadi (1 sampai 5).</p>
+      </div>
+    `;
+  }
+
+  const existing = state.ratingsByMediaId.get(Number(item.id));
+  const selectedVal = existing ? Number(existing.rating) : 0;
+  const statusPill = existing
+    ? `<span class="rating-pill">${escapeHTML(existing.rating)} / 5 · ${escapeHTML(existing.rating_label || formatRatingLabel(existing.rating))}</span>`
+    : `<span class="rating-hint">Belum diberi rating</span>`;
+
+  const options = Object.entries(RATING_LABELS)
+    .map(([value, label]) => {
+      const checked = Number(value) === selectedVal ? ' checked' : '';
+      return `
+        <label class="rating-choice">
+          <input type="radio" name="rating" value="${value}"${checked}>
+          <span class="rating-choice-num">${value}</span>
+          <span class="rating-choice-label">${escapeHTML(label)}</span>
+        </label>
+      `;
+    })
+    .join('');
+
+  const deleteBtn = existing
+    ? `<button type="button" id="rating-delete-btn" class="btn btn-danger btn-sm">Hapus Rating</button>`
+    : '';
+
+  return `
+    <div class="rating-box">
+      <div class="rating-header">
+        <h3 class="rating-title">Rating Saya</h3>
+        ${statusPill}
+      </div>
+      <form id="detail-rating-form" class="rating-form" novalidate>
+        <fieldset class="rating-fieldset">
+          <legend class="sr-only">Pilih nilai rating dari 1 sampai 5</legend>
+          <div class="rating-scale">
+            ${options}
+          </div>
+        </fieldset>
+        <p id="error-rating" class="field-error" role="alert"></p>
+        <div class="form-actions">
+          <button type="submit" id="rating-submit-btn" class="btn btn-primary btn-sm">
+            ${existing ? 'Perbarui Rating' : 'Simpan Rating'}
+          </button>
+          ${deleteBtn}
+        </div>
+      </form>
+    </div>
+  `;
+}
+
 async function loadCatalog() {
   clearBanner(bannerEl);
   renderSkeleton();
@@ -287,6 +357,7 @@ async function openDetail(mediaId) {
     const [mediaRes] = await Promise.all([
       apiFetch(`/media/${mediaId}`, { skipAuthRedirect: true }),
       session.isAuthenticated ? syncUserCollection().catch(() => null) : Promise.resolve(null),
+      session.isAuthenticated ? syncUserRatings().catch(() => null) : Promise.resolve(null),
     ]);
 
     const item = mediaRes.data;
@@ -332,6 +403,7 @@ async function openDetail(mediaId) {
           <div class="form-actions">
             ${collectionAction}
           </div>
+          ${buildRatingSection(item)}
         </div>
       </div>
     `;
@@ -340,6 +412,15 @@ async function openDetail(mediaId) {
 
     const toggleBtn = document.getElementById('collection-toggle-btn');
     toggleBtn?.addEventListener('click', () => toggleCollection(item.id, isSaved, toggleBtn));
+
+    const ratingForm = document.getElementById('detail-rating-form');
+    ratingForm?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      submitRating(item.id, ratingForm);
+    });
+
+    const deleteRatingBtn = document.getElementById('rating-delete-btn');
+    deleteRatingBtn?.addEventListener('click', () => deleteRating(item.id, deleteRatingBtn));
   } catch (err) {
     detailContent.innerHTML = `
       <div class="dialog-header">
@@ -348,6 +429,68 @@ async function openDetail(mediaId) {
       </div>
       <div class="banner banner-error" role="alert"><strong>Gagal:</strong> ${escapeHTML(err.message)}</div>
     `;
+  }
+}
+
+async function submitRating(mediaId, form) {
+  const detailBanner = document.getElementById('detail-banner');
+  const errorEl = document.getElementById('error-rating');
+  const submitBtn = document.getElementById('rating-submit-btn');
+  const checked = form.querySelector('input[name="rating"]:checked');
+
+  clearBanner(detailBanner);
+  if (errorEl) errorEl.textContent = '';
+
+  if (!checked) {
+    if (errorEl) errorEl.textContent = 'Pilih salah satu nilai rating (1 sampai 5).';
+    return;
+  }
+
+  const value = Number(checked.value);
+  const existing = state.ratingsByMediaId.get(Number(mediaId));
+  setButtonLoading(submitBtn, true, 'Menyimpan...');
+
+  try {
+    if (existing) {
+      await apiFetch(`/ratings/${existing.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ rating: value }),
+      });
+      showToast('success', 'Rating berhasil diperbarui.');
+    } else {
+      await apiFetch('/ratings', {
+        method: 'POST',
+        body: JSON.stringify({ media_id: Number(mediaId), rating: value }),
+      });
+      showToast('success', 'Rating berhasil disimpan.');
+    }
+    await openDetail(mediaId);
+  } catch (err) {
+    if (err.status === 401) return;
+    if (err.status === 422 && err.body?.errors?.rating) {
+      if (errorEl) errorEl.textContent = err.body.errors.rating[0];
+    } else {
+      showBanner(detailBanner, err.status === 409 ? 'warning' : 'error', err.message);
+    }
+    setButtonLoading(submitBtn, false);
+  }
+}
+
+async function deleteRating(mediaId, button) {
+  const detailBanner = document.getElementById('detail-banner');
+  const existing = state.ratingsByMediaId.get(Number(mediaId));
+  if (!existing) return;
+
+  setButtonLoading(button, true, 'Menghapus...');
+  try {
+    await apiFetch(`/ratings/${existing.id}`, { method: 'DELETE' });
+    state.ratingsByMediaId.delete(Number(mediaId));
+    showToast('success', 'Rating berhasil dihapus.');
+    await openDetail(mediaId);
+  } catch (err) {
+    if (err.status === 401) return;
+    showBanner(detailBanner, 'error', err.message);
+    setButtonLoading(button, false);
   }
 }
 

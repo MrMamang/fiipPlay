@@ -230,4 +230,93 @@ class FlipPlayApiTest extends TestCase
             ->deleteJson("/api/media/{$media->id}")
             ->assertForbidden();
     }
+
+    public function test_user_rating_crud_validation_duplicate_and_ownership(): void
+    {
+        [$userA, $tokenA] = $this->createUserWithToken('user', 'rating-a@flipplay.id');
+        [$userB, $tokenB] = $this->createUserWithToken('user', 'rating-b@flipplay.id');
+
+        $media = Media::create([
+            'title' => 'Spirited Away',
+            'type' => 'movie',
+            'genres' => ['Fantasy'],
+            'year' => 2001,
+            'duration_minutes' => 125,
+        ]);
+
+        // Wajib login (401)
+        $this->getJson('/api/ratings')->assertUnauthorized();
+        $this->postJson('/api/ratings', ['media_id' => $media->id, 'rating' => 5])->assertUnauthorized();
+
+        // Tolak nilai rating tidak valid (422)
+        foreach ([0, 6, 3.5, 'abc'] as $invalidRating) {
+            $this->resetAuthState();
+            $this->withHeader('Authorization', "Bearer {$tokenA}")
+                ->postJson('/api/ratings', ['media_id' => $media->id, 'rating' => $invalidRating])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['rating']);
+        }
+
+        // Tambah rating valid (identitas diambil dari JWT, bukan user_id payload)
+        $this->resetAuthState();
+        $created = $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->postJson('/api/ratings', [
+                'user_id' => $userB->id,
+                'media_id' => $media->id,
+                'rating' => 4,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.user_id', $userA->id)
+            ->assertJsonPath('data.rating', 4)
+            ->assertJsonPath('data.rating_label', 'Baik');
+
+        $ratingId = $created->json('data.id');
+
+        // Tolak rating duplikat untuk user & media yang sama (409)
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->postJson('/api/ratings', ['media_id' => $media->id, 'rating' => 5])
+            ->assertStatus(409);
+
+        // User B tidak melihat, mengubah, atau menghapus rating milik User A
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$tokenB}")
+            ->getJson('/api/ratings')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$tokenB}")
+            ->getJson("/api/ratings/{$ratingId}")
+            ->assertForbidden();
+
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$tokenB}")
+            ->patchJson("/api/ratings/{$ratingId}", ['rating' => 1])
+            ->assertForbidden();
+
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$tokenB}")
+            ->deleteJson("/api/ratings/{$ratingId}")
+            ->assertForbidden();
+
+        // Pemilik dapat melihat, mengubah, dan menghapus ratingnya sendiri
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->getJson('/api/ratings')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->patchJson("/api/ratings/{$ratingId}", ['rating' => 5])
+            ->assertOk()
+            ->assertJsonPath('data.rating', 5)
+            ->assertJsonPath('data.rating_label', 'Sangat Baik');
+
+        $this->resetAuthState();
+        $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->deleteJson("/api/ratings/{$ratingId}")
+            ->assertOk();
+    }
 }

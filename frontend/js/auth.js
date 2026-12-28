@@ -88,6 +88,16 @@ export async function logout() {
   }
 }
 
+export function requireAuth() {
+  const session = getSession();
+  if (!session.isAuthenticated) {
+    setFlash('warning', 'Silakan login terlebih dahulu untuk melihat rating pribadi.');
+    window.location.href = './login.html';
+    return false;
+  }
+  return true;
+}
+
 export function requireCreatorAccess() {
   const session = getSession();
   if (!session.isAuthenticated) {
@@ -109,9 +119,14 @@ export function initNavbar(activePage) {
 
   const session = getSession();
   const catalogCurrent = activePage === 'catalog' ? ' aria-current="page"' : '';
+  const ratingsCurrent = activePage === 'ratings' ? ' aria-current="page"' : '';
   const studioCurrent = activePage === 'studio' ? ' aria-current="page"' : '';
   const loginCurrent = activePage === 'login' ? ' aria-current="page"' : '';
   const registerCurrent = activePage === 'register' ? ' aria-current="page"' : '';
+
+  const ratingsLink = session.isAuthenticated
+    ? `<li><a href="./ratings.html" class="nav-link"${ratingsCurrent}>Rating Saya</a></li>`
+    : '';
 
   const studioLink = session.isCreator
     ? `<li><a href="./studio.html" class="nav-link"${studioCurrent}>Creator Studio</a></li>`
@@ -143,6 +158,7 @@ export function initNavbar(activePage) {
 
       <ul id="nav-menu" class="nav-menu">
         <li><a href="./index.html" class="nav-link"${catalogCurrent}>Katalog</a></li>
+        ${ratingsLink}
         ${studioLink}
         ${authArea}
       </ul>

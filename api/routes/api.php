@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CreatorStudioController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\RatingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,8 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/users/{user}', [UserController::class, 'show']);
     Route::post('/users/{user}/collection', [UserController::class, 'addToCollection']);
     Route::delete('/users/{user}/collection/{media}', [UserController::class, 'removeFromCollection']);
+
+    Route::apiResource('ratings', RatingController::class);
 });
 
 // Creator-only routes (authentication + role authorization)

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "FlipPlay REST API",
-    "description": "Koleksi pengujian endpoint FlipPlay REST API: autentikasi JWT, katalog media publik, koleksi pengguna, Creator Studio, dan unggah file cover.",
+    "description": "Koleksi pengujian endpoint FlipPlay REST API: autentikasi JWT, katalog media publik, koleksi pengguna, rating pribadi (1-5), Creator Studio, dan unggah file cover.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -22,6 +22,11 @@
     },
     {
       "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ratingId",
       "value": "",
       "type": "string"
     }
@@ -330,6 +335,149 @@
               "raw": "{{baseUrl}}/creator/media/5",
               "host": ["{{baseUrl}}"],
               "path": ["creator", "media", "5"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ratings",
+      "item": [
+        {
+          "name": "List Ratings Without Token (401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/ratings",
+              "host": ["{{baseUrl}}"],
+              "path": ["ratings"]
+            }
+          }
+        },
+        {
+          "name": "Create Rating Invalid Value (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": 1,\n  \"rating\": 6\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ratings",
+              "host": ["{{baseUrl}}"],
+              "path": ["ratings"]
+            }
+          }
+        },
+        {
+          "name": "Create Rating (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) { pm.collectionVariables.set('ratingId', String(json.data.id)); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": 1,\n  \"rating\": 4\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ratings",
+              "host": ["{{baseUrl}}"],
+              "path": ["ratings"]
+            }
+          }
+        },
+        {
+          "name": "Create Rating Duplicate (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": 1,\n  \"rating\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ratings",
+              "host": ["{{baseUrl}}"],
+              "path": ["ratings"]
+            }
+          }
+        },
+        {
+          "name": "List My Ratings (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/ratings?page=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["ratings"],
+              "query": [{ "key": "page", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "Get Rating Detail (200 / 403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/ratings/{{ratingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["ratings", "{{ratingId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update My Rating (200 / 403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ratings/{{ratingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["ratings", "{{ratingId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete My Rating (200 / 403)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/ratings/{{ratingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["ratings", "{{ratingId}}"]
             }
           }
         }

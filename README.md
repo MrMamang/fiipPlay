@@ -1,6 +1,6 @@
 # FlipPlay
 
-FlipPlay adalah platform katalog anime dan film yang memisahkan layanan REST API berbasis Laravel 12 dan antarmuka web berbasis JavaScript modular, dilengkapi autentikasi JWT, otorisasi berbasis peran (`user` dan `creator`), ruang kerja Creator Studio, unggah file cover publik, dan pengelolaan koleksi pribadi pengguna.
+FlipPlay adalah platform katalog anime dan film yang memisahkan layanan REST API berbasis Laravel 12 dan antarmuka web berbasis JavaScript modular, dilengkapi autentikasi JWT, otorisasi berbasis peran (`user` dan `creator`), ruang kerja Creator Studio, unggah file cover publik, pengelolaan koleksi pribadi, dan fitur rating pribadi pengguna (skala 1 sampai 5).
 
 ## Teknologi
 
@@ -36,10 +36,12 @@ FlipPlay/
 │   │   ├── ui.js                # Utilitas sanitasi HTML, banner, error per field, toast
 │   │   ├── catalog.js           # Katalog publik, detail dialog, koleksi pengguna
 │   │   ├── login-page.js        # Halaman masuk
+│   │   ├── ratings.js           # Halaman rating pribadi (lihat, ubah, hapus)
 │   │   ├── register-page.js     # Halaman pendaftaran
 │   │   └── studio.js            # Creator Studio (CRUD + FormData upload)
 │   ├── index.html               # Halaman utama katalog
 │   ├── login.html               # Halaman login
+│   ├── ratings.html             # Halaman daftar rating pribadi
 │   ├── register.html            # Halaman registrasi
 │   └── studio.html              # Halaman Creator Studio (khusus role creator)
 ├── postman/
@@ -121,6 +123,11 @@ Semua endpoint di bawah menggunakan prefix dasar `http://127.0.0.1:8000`.
 | `GET` | `/api/users/{user}` | Ya (Bearer) | `user`, `creator` | Menampilkan detail pengguna dan koleksi medianya. |
 | `POST` | `/api/users/{user}/collection` | Ya (Bearer) | `user`, `creator` | Menambahkan media (`media_id`) ke koleksi pribadi pengguna (`409` jika duplikat). |
 | `DELETE` | `/api/users/{user}/collection/{media}` | Ya (Bearer) | `user`, `creator` | Menghapus media dari koleksi pribadi pengguna (`detach` tabel pivot). |
+| `GET` | `/api/ratings` | Ya (Bearer) | `user`, `creator` | Menampilkan daftar rating pribadi milik pengguna yang sedang login (pagination). |
+| `GET` | `/api/ratings/{rating}` | Ya (Bearer) | `user`, `creator` | Menampilkan detail satu rating pribadi (`403` jika bukan milik pengguna). |
+| `POST` | `/api/ratings` | Ya (Bearer) | `user`, `creator` | Memberikan rating bilangan bulat `1–5` untuk media (`409` jika duplikat, `422` jika tidak valid). |
+| `PUT/PATCH` | `/api/ratings/{rating}` | Ya (Bearer) | `user`, `creator` | Mengubah nilai rating pribadi (`1–5`, `403` jika bukan pemilik). |
+| `DELETE` | `/api/ratings/{rating}` | Ya (Bearer) | `user`, `creator` | Menghapus rating pribadi milik pengguna (`403` jika bukan pemilik). |
 | `GET` | `/api/creator/media` | Ya (Bearer) | `creator` | Menampilkan daftar konten milik creator yang sedang login. |
 | `GET` | `/api/creator/media/{media}` | Ya (Bearer) | `creator` | Menampilkan detail konten milik creator (`403` jika bukan pemilik). |
 | `POST` | `/api/creator/media` | Ya (Bearer) | `creator` | Menambahkan konten baru + upload cover (`file_path`: JPG/JPEG/PNG/WebP, maks 2 MB). |
